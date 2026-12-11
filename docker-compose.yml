@@ -1,0 +1,9 @@
+﻿version: '3.8'
+services:
+  siriphat-api:
+    build: ./backend
+    container_name: siriphat-backend
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000

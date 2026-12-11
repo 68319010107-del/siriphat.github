@@ -1,0 +1,351 @@
+﻿<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบบันทึกและติดตามการใช้พลังงาน | Siriphat</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --navy-primary: #0f2942;
+      --navy-secondary: #1e3a5f;
+      --teal-accent: #0d9488;
+      --slate-bg: #f1f5f9;
+      --card-bg: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border-color: #cbd5e1;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Sarabun', sans-serif; }
+    body { background-color: var(--slate-bg); color: var(--text-main); line-height: 1.6; }
+    
+    header {
+      background: linear-gradient(135deg, var(--navy-primary), var(--navy-secondary));
+      color: white;
+      padding: 1.25rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    header h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: 0.3px; }
+    header p { font-size: 0.85rem; color: #cbd5e1; }
+    .badge-status {
+      background: rgba(13, 148, 136, 0.25);
+      border: 1px solid #2dd4bf;
+      color: #ccfbf1;
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .container { max-width: 1200px; margin: 2rem auto; padding: 0 1.25rem; }
+
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.75rem;
+    }
+    .kpi-card {
+      background: var(--card-bg);
+      padding: 1.25rem 1.5rem;
+      border-radius: 8px;
+      border-left: 5px solid var(--navy-primary);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .kpi-card.teal { border-left-color: var(--teal-accent); }
+    .kpi-card h3 { font-size: 0.85rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+    .kpi-card .value { font-size: 1.75rem; font-weight: 700; color: var(--navy-primary); margin-top: 0.35rem; }
+
+    /* Layout 2 Columns */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.75rem;
+    }
+    @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--card-bg);
+      border-radius: 8px;
+      padding: 1.5rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      border: 1px solid #e2e8f0;
+    }
+    .panel-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--navy-primary);
+      padding-bottom: 0.75rem;
+      margin-bottom: 1.25rem;
+      border-bottom: 2px solid var(--slate-bg);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.35rem; color: var(--navy-secondary); }
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      font-size: 0.95rem;
+      background: #f8fafc;
+    }
+    .form-group input:focus, .form-group select:focus {
+      outline: none;
+      border-color: var(--navy-primary);
+      background: #ffffff;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 0.65rem 1.25rem;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-primary { background: var(--navy-primary); color: white; width: 100%; }
+    .btn-primary:hover { background: var(--navy-secondary); }
+    .btn-export { background: var(--teal-accent); color: white; font-size: 0.82rem; padding: 0.45rem 0.9rem; }
+    .btn-export:hover { background: #0f766e; }
+    .btn-del { background: transparent; color: var(--danger); border: 1px solid #fecaca; padding: 0.25rem 0.6rem; font-size: 0.8rem; }
+    .btn-del:hover { background: #fee2e2; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; font-size: 0.92rem; }
+    th {
+      background: var(--navy-primary);
+      color: white;
+      text-align: left;
+      padding: 0.75rem 1rem;
+      font-weight: 600;
+    }
+    td { padding: 0.75rem 1rem; border-bottom: 1px solid #e2e8f0; }
+    tr:hover td { background: #f8fafc; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>ระบบบันทึกและติดตามการใช้พลังงาน (Energy Monitoring System)</h1>
+    <p>หน่วยงานบริหารจัดการพลังงาน | โครงการ Siriphat</p>
+  </div>
+  <span class="badge-status" id="apiStatus">● เชื่อมต่อระบบพร้อมใช้งาน</span>
+</header>
+
+<div class="container">
+  <!-- KPI Summary -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <h3>ปริมาณการใช้ไฟฟ้ารวม (kWh)</h3>
+      <div class="value" id="totalKwh">0.00</div>
+    </div>
+    <div class="kpi-card teal">
+      <h3>ค่าใช้จ่ายพลังงานรวม (บาท)</h3>
+      <div class="value" id="totalCost">฿0.00</div>
+    </div>
+    <div class="kpi-card">
+      <h3>จำนวนรายการที่บันทึก</h3>
+      <div class="value" id="totalCount">0 รายการ</div>
+    </div>
+  </div>
+
+  <!-- Form + Chart -->
+  <div class="main-grid">
+    <div class="panel">
+      <div class="panel-title">บันทึกข้อมูลมิเตอร์พลังงาน</div>
+      <form id="energyForm">
+        <div class="form-group">
+          <label>หน่วยงาน / อาคาร</label>
+          <select id="department" required>
+            <option value="อาคารสำนักงานใหญ่">อาคารสำนักงานใหญ่</option>
+            <option value="ฝ่ายผลิตและคลังสินค้า">ฝ่ายผลิตและคลังสินค้า</option>
+            <option value="ศูนย์ข้อมูลและห้องปฏิบัติการ">ศูนย์ข้อมูลและห้องปฏิบัติการ</option>
+            <option value="อาคารบริการและส่วนกลาง">อาคารบริการและส่วนกลาง</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>รหัสมิเตอร์ (Meter ID)</label>
+          <input type="text" id="meter_code" placeholder="เช่น MTR-003" required />
+        </div>
+        <div class="form-group">
+          <label>หน่วยไฟฟ้าที่ใช้ (kWh)</label>
+          <input type="number" step="0.01" id="kwh" placeholder="0.00" required />
+        </div>
+        <div class="form-group">
+          <label>อัตราค่าไฟฟ้าต่อหน่วย (บาท/kWh)</label>
+          <input type="number" step="0.01" id="rate" value="4.20" required />
+        </div>
+        <div class="form-group">
+          <label>วันที่บันทึกข้อมูล</label>
+          <input type="date" id="record_date" required />
+        </div>
+        <button type="submit" class="btn btn-primary">+ บันทึกข้อมูลเข้าระบบ</button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">กราฟสรุปปริมาณการใช้พลังงานแยกตามหน่วยงาน (kWh)</div>
+      <canvas id="energyChart" height="145"></canvas>
+    </div>
+  </div>
+
+  <!-- Data Table -->
+  <div class="panel">
+    <div class="panel-title">
+      <span>ทะเบียนประวัติการบันทึกพลังงาน</span>
+      <button class="btn btn-export" onclick="exportCSV()">ดาวน์โหลดรายงาน CSV</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>วันที่บันทึก</th>
+            <th>หน่วยงาน / อาคาร</th>
+            <th>รหัสมิเตอร์</th>
+            <th class="num">หน่วยที่ใช้ (kWh)</th>
+            <th class="num">ค่าใช้จ่าย (บาท)</th>
+            <th style="text-align:center;">จัดการ</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  // เปลี่ยน URL นี้เป็น URL ของ Render เมื่อนำขึ้นระบบจริง
+  const API_URL = 'http://localhost:3000/api/energy';
+  let recordsData = [];
+  let chartInstance = null;
+
+  document.getElementById('record_date').valueAsDate = new Date();
+
+  async function fetchRecords() {
+    try {
+      const res = await fetch(API_URL);
+      recordsData = await res.json();
+      renderUI();
+    } catch (err) {
+      document.getElementById('apiStatus').textContent = '● โหมดออฟไลน์ (ไม่พบ Backend)';
+      document.getElementById('apiStatus').style.borderColor = '#f87171';
+    }
+  }
+
+  function renderUI() {
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '';
+
+    let sumKwh = 0;
+    let sumCost = 0;
+    const deptMap = {};
+
+    recordsData.forEach(item => {
+      const kwh = parseFloat(item.kwh);
+      const cost = parseFloat(item.cost);
+      sumKwh += kwh;
+      sumCost += cost;
+      deptMap[item.department] = (deptMap[item.department] || 0) + kwh;
+
+      const dateStr = item.record_date ? item.record_date.split('T')[0] : '-';
+      tbody.innerHTML += `
+        <tr>
+          <td>${dateStr}</td>
+          <td><strong>${item.department}</strong></td>
+          <td>${item.meter_code}</td>
+          <td class="num">${kwh.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
+          <td class="num">฿${cost.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
+          <td style="text-align:center;">
+            <button class="btn btn-del" onclick="deleteRecord(${item.id})">ลบ</button>
+          </td>
+        </tr>
+      `;
+    });
+
+    document.getElementById('totalKwh').textContent = sumKwh.toLocaleString('th-TH', { minimumFractionDigits: 2 });
+    document.getElementById('totalCost').textContent = '฿' + sumCost.toLocaleString('th-TH', { minimumFractionDigits: 2 });
+    document.getElementById('totalCount').textContent = `${recordsData.length} รายการ`;
+
+    renderChart(deptMap);
+  }
+
+  function renderChart(deptMap) {
+    const ctx = document.getElementById('energyChart').getContext('2d');
+    if (chartInstance) chartInstance.destroy();
+
+    chartInstance = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: Object.keys(deptMap),
+        datasets: [{
+          label: 'ปริมาณไฟฟ้า (kWh)',
+          data: Object.values(deptMap),
+          backgroundColor: ['#0f2942', '#1e3a5f', '#0d9488', '#334155'],
+          borderRadius: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+  }
+
+  document.getElementById('energyForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = {
+      department: document.getElementById('department').value,
+      meter_code: document.getElementById('meter_code').value,
+      kwh: parseFloat(document.getElementById('kwh').value),
+      rate: parseFloat(document.getElementById('rate').value),
+      record_date: document.getElementById('record_date').value
+    };
+
+    await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    document.getElementById('meter_code').value = '';
+    document.getElementById('kwh').value = '';
+    fetchRecords();
+  });
+
+  async function deleteRecord(id) {
+    if (!confirm('ยืนยันการลบรายการนี้ใช่หรือไม่?')) return;
+    await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+    fetchRecords();
+  }
+
+  function exportCSV() {
+    let csv = '\uFEFFวันที่,หน่วยงาน,รหัสมิเตอร์,หน่วยที่ใช้(kWh),ค่าใช้จ่าย(บาท)\n';
+    recordsData.forEach(r => {
+      csv += `${r.record_date.split('T')[0]},${r.department},${r.meter_code},${r.kwh},${r.cost}\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'siriphat-energy-report.csv';
+    link.click();
+  }
+
+  fetchRecords();
+</script>
+</body>
+</html>
